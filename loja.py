@@ -1,18 +1,16 @@
-"""logica do bot, sem nada de Discord aqui dentro.
-
-catalogo, banco sqlite, compra/venda, status e dados.
-separado assim da pra testar sem precisar ligar o bot.
+"""logica do bot. Catalogo, banco sqlite, compra/venda, status e dados.
+separado pra testar sem precisar ligar o bot.
 """
 
 import os
 import sqlite3
 
-# grana que o jogador ganha quando aparece pela primeira vez
-# da pra mudar pra testar com SALDO_INICIAL no ambiente
+# saldo que o jogador ganha quando aparece pela primeira vez
+# mudar pra testar com SALDO_INICIAL no ambiente
 SALDO_INICIAL = int(os.getenv("SALDO_INICIAL", "200"))
 
 # catalogo: id -> (nome, preco, preco de venda, imagem)
-# a loja recompra pela metade, igual RPG classico
+# a loja recompra pela metade, sistema classico
 CATALOGO = {
     1: ("Espada", 100, 50, "images/espada.png"),
     2: ("Poção de Cura", 50, 25, "images/pocao.png"),
@@ -24,10 +22,10 @@ CATALOGO = {
 
 
 class Loja:
-    """o banco da loja: jogador, saldo e inventario"""
+    """banco: jogador, saldo e inventario"""
 
     def __init__(self, caminho_banco="loja.db"):
-        # check_same_thread=False senao o discord.py reclama (ele usa async)
+        # check_same_thread=False discord.py usa async
         self.conexao = sqlite3.connect(caminho_banco, check_same_thread=False)
         self.criar_tabelas()
 
@@ -54,7 +52,7 @@ class Loja:
         self.conexao.commit()
 
     def garantir_jogador(self, jogador_id):
-        """se o jogador nao existe ainda, cria ele com a grana inicial"""
+        """se o jogador nao existe ainda, cria ele com o saldo inicial"""
         cursor = self.conexao.cursor()
         cursor.execute(
             "INSERT OR IGNORE INTO jogadores (id, saldo) VALUES (?, ?)",
@@ -126,11 +124,11 @@ class Loja:
         return True, f"Você vendeu {nome} por {preco_venda} moedas!"
 
 # --- status do jogador ---
-# atributo base o mestre muda no /update, item soma bonus por cima
+# atributo base o mestre muda com /update, item soma bonus por cima
 ATRIBUTOS = ("forca", "defesa", "agilidade", "vida", "mana")
 STATUS_PADRAO = {"forca": 5, "defesa": 5, "agilidade": 5, "vida": 20, "mana": 10}
 
-# bonus que cada item da so de ter ele (pocao nao da, e consumivel)
+# bonus que cada item da so de ter ele (exceto consumivel)
 BONUS_ITENS = {
     1: {"forca": 5},        # Espada
     3: {"defesa": 4},       # Escudo de Madeira
@@ -138,7 +136,7 @@ BONUS_ITENS = {
     6: {"defesa": 6},       # Armadura de Couro
 }
 
-# quando usa a pocao, restaura isso aqui
+# quando usa a pocao, restaura o valor especifico
 EFEITO_POCOES = {
     2: ("vida", 10),  # Poção de Cura
     5: ("mana", 10),  # Poção de Mana
@@ -172,7 +170,7 @@ def garantir_status(loja, jogador_id):
 
 
 def atualizar_status(loja, jogador_id, atributo, valor):
-    """muda o valor base do atributo, buff/debuff/nerf do mestre"""
+    """muda o valor base do atributo, buff/debuff/..."""
     if atributo not in ATRIBUTOS:
         return f"Atributo inválido. Use: {', '.join(ATRIBUTOS)}."
     garantir_status(loja, jogador_id)
@@ -206,14 +204,14 @@ def perfil(loja, jogador_id):
 def usar_pocao(loja, jogador_id, item_id):
     """usa a pocao, tira do inventario e restaura vida/mana"""
     if item_id not in EFEITO_POCOES:
-        return "Esse item não é uma poção usável."
+        return "Esse item não é uma utilizavel."
     garantir_status(loja, jogador_id)
     linha = loja.conexao.execute(
         "SELECT quantidade FROM inventario WHERE jogador_id = ? AND item_id = ?",
         (jogador_id, item_id),
     ).fetchone()
     if not linha or linha[0] < 1:
-        return "Você não tem essa poção no inventário."
+        return "Você não tem esse item no inventário."
     atributo, restaura = EFEITO_POCOES[item_id]
     loja.conexao.execute(
         "UPDATE inventario SET quantidade = quantidade - 1 WHERE jogador_id = ? AND item_id = ?",
@@ -239,7 +237,7 @@ import re
 def rolar(expressao, bonus=0, rng=None, nome_bonus='atributo'):
     """rola dado no formato NdM, NdM+X ou NdM-X, tipo 1d20 ou 2d6+3.
 
-    devolve (deu certo?, mensagem). o bonus do atributo entra por cima.
+     o bonus do atributo entra por cima.
     """
     rng = rng or random
     match = re.fullmatch(r"(\d+)d(\d+)([+-]\d+)?", expressao.strip().lower())
