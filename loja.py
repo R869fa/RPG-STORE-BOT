@@ -1,19 +1,18 @@
-"""Lógica da loja do RPG-STORE-BOT.
+"""logica do bot, sem nada de Discord aqui dentro.
 
-Este módulo guarda tudo que não depende do Discord: o catálogo de itens,
-o banco SQLite (saldo e inventário de cada jogador) e as regras de
-compra e venda. Separar assim permite testar a lógica sem abrir o bot.
+catalogo, banco sqlite, compra/venda, status e dados.
+separado assim da pra testar sem precisar ligar o bot.
 """
 
 import os
 import sqlite3
 
-# Saldo que cada jogador novo recebe ao usar a loja pela primeira vez.
-# Pode ser ajustado para testes com a variável de ambiente SALDO_INICIAL.
+# grana que o jogador ganha quando aparece pela primeira vez
+# da pra mudar pra testar com SALDO_INICIAL no ambiente
 SALDO_INICIAL = int(os.getenv("SALDO_INICIAL", "200"))
 
-# Catálogo da loja: id -> (nome, preço de compra, preço de venda, imagem).
-# A loja compra de volta por metade do preço, como em RPG clássico.
+# catalogo: id -> (nome, preco, preco de venda, imagem)
+# a loja recompra pela metade, igual RPG classico
 CATALOGO = {
     1: ("Espada", 100, 50, "images/espada.png"),
     2: ("Poção de Cura", 50, 25, "images/pocao.png"),
@@ -25,10 +24,10 @@ CATALOGO = {
 
 
 class Loja:
-    """Banco de dados da loja: jogadores, saldo e inventário."""
+    """o banco da loja: jogador, saldo e inventario"""
 
     def __init__(self, caminho_banco="loja.db"):
-        # check_same_thread=False porque o discord.py usa threads/async.
+        # check_same_thread=False senao o discord.py reclama (ele usa async)
         self.conexao = sqlite3.connect(caminho_banco, check_same_thread=False)
         self.criar_tabelas()
 
@@ -55,7 +54,7 @@ class Loja:
         self.conexao.commit()
 
     def garantir_jogador(self, jogador_id):
-        """Cria o jogador com saldo inicial se ele ainda não existir."""
+        """se o jogador nao existe ainda, cria ele com a grana inicial"""
         cursor = self.conexao.cursor()
         cursor.execute(
             "INSERT OR IGNORE INTO jogadores (id, saldo) VALUES (?, ?)",
@@ -70,7 +69,7 @@ class Loja:
         return cursor.fetchone()[0]
 
     def inventario(self, jogador_id):
-        """Retorna {item_id: quantidade} apenas dos itens que o jogador tem."""
+        """devolve {item_id: quantidade} do que o jogador tem"""
         self.garantir_jogador(jogador_id)
         cursor = self.conexao.cursor()
         cursor.execute(
@@ -81,7 +80,7 @@ class Loja:
         return dict(cursor.fetchall())
 
     def comprar(self, jogador_id, item_id):
-        """Tenta comprar um item. Retorna (sucesso, mensagem)."""
+        """tenta comprar, devolve (deu certo?, mensagem)"""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
         nome, preco, _, _imagem = CATALOGO[item_id]
@@ -107,7 +106,7 @@ class Loja:
         return True, f"Você comprou {nome} por {preco} moedas!"
 
     def vender(self, jogador_id, item_id):
-        """Tenta vender um item do inventário. Retorna (sucesso, mensagem)."""
+        """tenta vender, devolve (deu certo?, mensagem)"""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
         nome, _, preco_venda, _imagem = CATALOGO[item_id]
@@ -126,13 +125,12 @@ class Loja:
         self.conexao.commit()
         return True, f"Você vendeu {nome} por {preco_venda} moedas!"
 
-# --- Status do jogador ---------------------------------------------------
-# Atributos base que o mestre pode atualizar com /update.
-# Os itens do inventário somam bônus por cima do valor base.
+# --- status do jogador ---
+# atributo base o mestre muda no /update, item soma bonus por cima
 ATRIBUTOS = ("forca", "defesa", "agilidade", "vida", "mana")
 STATUS_PADRAO = {"forca": 5, "defesa": 5, "agilidade": 5, "vida": 20, "mana": 10}
 
-# Bônus de status por item possuído (poções não dão bônus, são consumíveis).
+# bonus que cada item da so de ter ele (pocao nao da, e consumivel)
 BONUS_ITENS = {
     1: {"forca": 5},        # Espada
     3: {"defesa": 4},       # Escudo de Madeira
@@ -140,7 +138,7 @@ BONUS_ITENS = {
     6: {"defesa": 6},       # Armadura de Couro
 }
 
-# Efeito ao usar poção: restaura o atributo indicado.
+# quando usa a pocao, restaura isso aqui
 EFEITO_POCOES = {
     2: ("vida", 10),  # Poção de Cura
     5: ("mana", 10),  # Poção de Mana
@@ -162,7 +160,7 @@ def _criar_tabela_status(loja):
 
 
 def garantir_status(loja, jogador_id):
-    """Cria os atributos padrão do jogador se ainda não existirem."""
+    """cria os atributos padrao se o jogador ainda nao tiver"""
     _criar_tabela_status(loja)
     loja.garantir_jogador(jogador_id)
     for atributo, valor in STATUS_PADRAO.items():
@@ -174,7 +172,7 @@ def garantir_status(loja, jogador_id):
 
 
 def atualizar_status(loja, jogador_id, atributo, valor):
-    """Define o valor base de um atributo (buff, debuff ou nerf do mestre)."""
+    """muda o valor base do atributo, buff/debuff/nerf do mestre"""
     if atributo not in ATRIBUTOS:
         return f"Atributo inválido. Use: {', '.join(ATRIBUTOS)}."
     garantir_status(loja, jogador_id)
@@ -187,7 +185,7 @@ def atualizar_status(loja, jogador_id, atributo, valor):
 
 
 def perfil(loja, jogador_id):
-    """Retorna {atributo: (base, bonus_itens, total)} do jogador."""
+    """devolve {atributo: (base, bonus, total)} pra montar a ficha"""
     garantir_status(loja, jogador_id)
     base = dict(
         loja.conexao.execute(
@@ -206,7 +204,7 @@ def perfil(loja, jogador_id):
 
 
 def usar_pocao(loja, jogador_id, item_id):
-    """Consome uma poção do inventário e restaura vida ou mana."""
+    """usa a pocao, tira do inventario e restaura vida/mana"""
     if item_id not in EFEITO_POCOES:
         return "Esse item não é uma poção usável."
     garantir_status(loja, jogador_id)
@@ -233,15 +231,15 @@ def usar_pocao(loja, jogador_id, item_id):
     return f"Você usou {nome} e restaurou {restaura} de {atributo}."
 
 
-# --- Rolagem de dados ----------------------------------------------------
+# --- rolagem de dados ---
 import random
 import re
 
 
 def rolar(expressao, bonus=0, rng=None, nome_bonus='atributo'):
-    """Rola dados no formato NdM, NdM+X ou NdM-X (ex.: 1d20, 2d6+3).
+    """rola dado no formato NdM, NdM+X ou NdM-X, tipo 1d20 ou 2d6+3.
 
-    Retorna (sucesso, mensagem). O bônus do atributo entra por cima.
+    devolve (deu certo?, mensagem). o bonus do atributo entra por cima.
     """
     rng = rng or random
     match = re.fullmatch(r"(\d+)d(\d+)([+-]\d+)?", expressao.strip().lower())
@@ -264,7 +262,7 @@ def rolar(expressao, bonus=0, rng=None, nome_bonus='atributo'):
 
 
 def zerar_dinheiro(loja, jogador_id):
-    """Zera o saldo do jogador para começar uma sessão do zero."""
+    """zera a grana do jogador pra comecar sessao nova"""
     loja.garantir_jogador(jogador_id)
     loja.conexao.execute("UPDATE jogadores SET saldo = 0 WHERE id = ?", (jogador_id,))
     loja.conexao.commit()

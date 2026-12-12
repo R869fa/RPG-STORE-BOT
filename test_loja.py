@@ -11,7 +11,7 @@ from loja import SALDO_INICIAL, Loja
 
 class TestLoja(unittest.TestCase):
     def setUp(self):
-        # Banco em memória: cada teste começa do zero.
+        # banco na memoria, cada teste comeca zerado
         self.loja = Loja(":memory:")
         self.jogador = 12345
 
@@ -25,7 +25,7 @@ class TestLoja(unittest.TestCase):
         self.assertEqual(self.loja.inventario(self.jogador), {1: 1})
 
     def test_comprar_sem_saldo_falha(self):
-        # Gasta quase tudo comprando armaduras até não caber uma espada.
+        # gasta quase tudo em armadura ate nao caber a espada
         while self.loja.saldo(self.jogador) >= 100:
             self.loja.comprar(self.jogador, 2)  # Poção de Cura, 50
         sucesso, mensagem = self.loja.comprar(self.jogador, 1)  # Espada, 100

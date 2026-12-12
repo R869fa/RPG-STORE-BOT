@@ -1,11 +1,7 @@
-"""RPG-STORE-BOT: loja de RPG para Discord.
+"""Store Dice Bot: loja, dados e ficha de RPG no Discord.
 
-Dois jeitos de usar:
-    /loja        menu interativo com botões de compra (recomendado)
-    !loja        catálogo em texto, com !comprar/!vender/!inventario/!saldo
-
-A lógica de saldo/inventário mora em loja.py (SQLite); aqui ficam só
-os comandos e a interface do Discord.
+Aqui fica so a parte do Discord (comandos, botoes, menus).
+A logica de verdade mora no loja.py.
 """
 
 import os
@@ -25,7 +21,7 @@ loja = Loja()
 
 
 def embed_loja(jogador_id):
-    """Cartão visual da loja: catálogo e saldo de quem abriu."""
+    """o cartaozinho da loja com catalogo e saldo"""
     embed = discord.Embed(
         title="Loja do Reino",
         description="Clique num item para comprar. A loja recompra por metade do preço.",
@@ -42,7 +38,7 @@ def embed_loja(jogador_id):
 
 
 class MenuLoja(discord.ui.View):
-    """Botões de compra, um por item do catálogo."""
+    """botoes de compra, um pra cada item"""
 
     def __init__(self):
         super().__init__(timeout=180)
@@ -71,7 +67,7 @@ class MenuLoja(discord.ui.View):
 
 @bot.event
 async def on_ready():
-    # Registra o comando /loja no Discord.
+    # manda os comandos slash pro Discord, senao eles nao aparecem
     await bot.tree.sync()
     print(f"Conectado como {bot.user}")
 
@@ -137,7 +133,7 @@ NOMES_ATRIBUTOS = {"forca": "Força", "defesa": "Defesa", "agilidade": "Agilidad
 
 
 def embed_perfil(usuario):
-    """Ficha do jogador: status base + bônus dos itens."""
+    """ficha do jogador, status + bonus dos itens"""
     embed = discord.Embed(title=f"Ficha de {usuario.display_name}", color=discord.Color.gold())
     for atributo, (base, bonus, total) in perfil(loja, usuario.id).items():
         extra = f" ({base} + {bonus} dos itens)" if bonus else ""
@@ -196,9 +192,9 @@ async def rolar_prefixo(ctx, expressao: str, atributo: str = None):
     await ctx.send(mensagem)
 
 
-# --- Menu principal ------------------------------------------------------
+# --- menu principal, os botoes que o povo clica ---
 class MenuDados(discord.ui.View):
-    """Botões de rolagem: um por tipo de dado comum de RPG."""
+    """botoes dos dados, um pra cada tipo"""
 
     def __init__(self):
         super().__init__(timeout=180)
@@ -215,7 +211,7 @@ class MenuDados(discord.ui.View):
 
 
 class ModalAtualizar(discord.ui.Modal, title="Atualizar atributo"):
-    """Formulário do mestre: atributo, ID do jogador e novo valor."""
+    """formulario que o mestre preenche pra mudar atributo"""
 
     atributo = discord.ui.TextInput(label="Atributo (forca, defesa, agilidade, vida, mana)")
     jogador_id = discord.ui.TextInput(label="ID do jogador")
@@ -231,7 +227,7 @@ class ModalAtualizar(discord.ui.Modal, title="Atualizar atributo"):
 
 
 class MenuPrincipal(discord.ui.View):
-    """Menu inicial do Store Dice Bot."""
+    """menu inicial, onde tudo comeca"""
 
     def __init__(self):
         super().__init__(timeout=180)
@@ -287,7 +283,7 @@ async def menu_prefixo(ctx):
 
 
 class ConfirmarZerar(discord.ui.View):
-    """Confirmação antes de zerar o saldo, para não apagar sem querer."""
+    """pergunta antes de zerar, pra nao apagar sem querer"""
 
     def __init__(self):
         super().__init__(timeout=60)
