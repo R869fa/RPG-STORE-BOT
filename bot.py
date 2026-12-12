@@ -1,7 +1,7 @@
 """Store Dice Bot: loja, dados e ficha de RPG no Discord.
 
-Aqui fica so a parte do Discord (comandos, botoes, menus).
-A logica de verdade mora no loja.py.
+S a parte do Discord (comandos, botoes, menus).
+logica principal fica em loja.py.
 """
 
 import os
@@ -38,7 +38,7 @@ def embed_loja(jogador_id):
 
 
 class MenuLoja(discord.ui.View):
-    """botoes de compra, um pra cada item"""
+    """botoes de compra pra cada item"""
 
     def __init__(self):
         super().__init__(timeout=180)
@@ -192,7 +192,7 @@ async def rolar_prefixo(ctx, expressao: str, atributo: str = None):
     await ctx.send(mensagem)
 
 
-# --- menu principal, os botoes que o povo clica ---
+# --- menu principal, os botoes que o jogador clica ---
 class MenuDados(discord.ui.View):
     """botoes dos dados, um pra cada tipo"""
 
@@ -211,7 +211,7 @@ class MenuDados(discord.ui.View):
 
 
 class ModalAtualizar(discord.ui.Modal, title="Atualizar atributo"):
-    """formulario que o mestre preenche pra mudar atributo"""
+    """formulario pro mestre mudar atributo"""
 
     atributo = discord.ui.TextInput(label="Atributo (forca, defesa, agilidade, vida, mana)")
     jogador_id = discord.ui.TextInput(label="ID do jogador")
@@ -227,7 +227,7 @@ class ModalAtualizar(discord.ui.Modal, title="Atualizar atributo"):
 
 
 class MenuPrincipal(discord.ui.View):
-    """menu inicial, onde tudo comeca"""
+    """menu inicial, onde comeca"""
 
     def __init__(self):
         super().__init__(timeout=180)
@@ -283,7 +283,7 @@ async def menu_prefixo(ctx):
 
 
 class ConfirmarZerar(discord.ui.View):
-    """pergunta antes de zerar, pra nao apagar sem querer"""
+    """pergunta antes de zerar, por precaução"""
 
     def __init__(self):
         super().__init__(timeout=60)
