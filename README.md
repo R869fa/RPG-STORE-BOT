@@ -35,7 +35,13 @@ Prefix commands (`!loja`, `!comprar ID`, `!vender ID`, `!inventario`,
 `!saldo`, `!perfil`, `!rolar`, `!usar ID`, `!zerar`, `!ping`) also work.
 
 New players start with 200 coins (configurable with the
-`SALDO_INICIAL` environment variable). Items grant attribute bonuses
+`SALDO_INICIAL` environment variable).
+
+Want to start a session from zero? Use `/zerar` or the **Zerar saldo**
+button in the main menu to reset your balance to 0 coins (it asks for
+confirmation first).
+
+Items grant attribute bonuses
 while owned: sword +5 forca, shield +4 defesa, bow +4 agilidade and
 +2 forca, leather chestplate +6 defesa. Potions are consumables that
 restore 10 vida or mana.
