@@ -78,7 +78,7 @@ class Loja:
         return dict(cursor.fetchall())
 
     def comprar(self, jogador_id, item_id):
-        """tenta comprar, devolve (deu certo?, mensagem)"""
+        """tenta comprar o item, devolve (sucesso, mensagem)"""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
         nome, preco, _, _imagem = CATALOGO[item_id]
@@ -104,7 +104,7 @@ class Loja:
         return True, f"Você comprou {nome} por {preco} moedas!"
 
     def vender(self, jogador_id, item_id):
-        """tenta vender, devolve (deu certo?, mensagem)"""
+        """tenta vender o item, devolve (sucesso, mensagem)"""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
         nome, _, preco_venda, _imagem = CATALOGO[item_id]
