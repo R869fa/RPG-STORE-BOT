@@ -260,7 +260,7 @@ def rolar(expressao, bonus=0, rng=None, nome_bonus='atributo'):
 
 
 def zerar_dinheiro(loja, jogador_id):
-    """zera a grana do jogador pra comecar sessao nova"""
+    """zera o saldo do jogador pra comecar sessao nova"""
     loja.garantir_jogador(jogador_id)
     loja.conexao.execute("UPDATE jogadores SET saldo = 0 WHERE id = ?", (jogador_id,))
     loja.conexao.commit()

@@ -21,7 +21,7 @@ loja = Loja()
 
 
 def embed_loja(jogador_id):
-    """o cartaozinho da loja com catalogo e saldo"""
+    """cartao da loja com catalogo e saldo de quem abriu"""
     embed = discord.Embed(
         title="Loja do Reino",
         description="Clique num item para comprar. A loja recompra por metade do preço.",
