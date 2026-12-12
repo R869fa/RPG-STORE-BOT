@@ -61,6 +61,15 @@ class TestStatus(unittest.TestCase):
         assert loja.inventario(1).get(2, 0) == 0
         assert perfil(loja, 1)["vida"][0] == 30
 
+    def test_rolagem(self):
+        import random
+        from loja import rolar
+        ok, msg = rolar("1d20", bonus=5, rng=random.Random(42))
+        self.assertTrue(ok)
+        self.assertIn("(atributo)", msg)
+        ok, _ = rolar("banana")
+        self.assertFalse(ok)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -14,7 +14,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from loja import ATRIBUTOS, CATALOGO, Loja, atualizar_status, perfil, usar_pocao
+from loja import ATRIBUTOS, CATALOGO, Loja, atualizar_status, perfil, rolar, usar_pocao
 
 intents = discord.Intents.default()
 intents.members = True
@@ -27,7 +27,7 @@ loja = Loja()
 def embed_loja(jogador_id):
     """Cartão visual da loja: catálogo e saldo de quem abriu."""
     embed = discord.Embed(
-        title="🏪 Loja do Reino",
+        title="Loja do Reino",
         description="Clique num item para comprar. A loja recompra por metade do preço.",
         color=discord.Color.gold(),
     )
@@ -113,7 +113,7 @@ async def vender(ctx, item_id: int):
 async def inventario(ctx):
     itens = loja.inventario(ctx.author.id)
     embed = discord.Embed(
-        title=f"🎒 Inventário de {ctx.author.display_name}",
+        title=f"Inventário de {ctx.author.display_name}",
         color=discord.Color.blurple(),
     )
     if not itens:
@@ -129,16 +129,16 @@ async def inventario(ctx):
 
 @bot.command()
 async def saldo(ctx):
-    await ctx.send(f"💰 Você tem **{loja.saldo(ctx.author.id)}** moedas.")
+    await ctx.send(f"Você tem **{loja.saldo(ctx.author.id)}** moedas.")
 
 
-NOMES_ATRIBUTOS = {"forca": "💪 Força", "defesa": "🛡️ Defesa", "agilidade": "🏃 Agilidade",
-                   "vida": "❤️ Vida", "mana": "🔮 Mana"}
+NOMES_ATRIBUTOS = {"forca": "Força", "defesa": "Defesa", "agilidade": "Agilidade",
+                   "vida": "Vida", "mana": "Mana"}
 
 
 def embed_perfil(usuario):
     """Ficha do jogador: status base + bônus dos itens."""
-    embed = discord.Embed(title=f"📜 Ficha de {usuario.display_name}", color=discord.Color.gold())
+    embed = discord.Embed(title=f"Ficha de {usuario.display_name}", color=discord.Color.gold())
     for atributo, (base, bonus, total) in perfil(loja, usuario.id).items():
         extra = f" ({base} + {bonus} dos itens)" if bonus else ""
         embed.add_field(name=NOMES_ATRIBUTOS[atributo], value=f"**{total}**{extra}", inline=True)
@@ -177,6 +177,108 @@ async def usar(interaction: discord.Interaction, item: app_commands.Choice[int])
 @bot.command(name="usar")
 async def usar_prefixo(ctx, item_id: int):
     await ctx.send(usar_pocao(loja, ctx.author.id, item_id))
+
+
+@bot.tree.command(name="rolar", description="Rola dados, opcionalmente somando um atributo")
+@app_commands.describe(expressao="Ex.: 1d20, 2d6+3", atributo="Atributo que soma no resultado")
+@app_commands.choices(atributo=[app_commands.Choice(name=a, value=a) for a in ATRIBUTOS])
+async def rolar_slash(interaction: discord.Interaction, expressao: str,
+                      atributo: app_commands.Choice[str] = None):
+    bonus = perfil(loja, interaction.user.id)[atributo.value][2] if atributo else 0
+    _ok, mensagem = rolar(expressao, bonus)
+    await interaction.response.send_message(mensagem)
+
+
+@bot.command(name="rolar")
+async def rolar_prefixo(ctx, expressao: str, atributo: str = None):
+    bonus = perfil(loja, ctx.author.id)[atributo][2] if atributo in ATRIBUTOS else 0
+    _ok, mensagem = rolar(expressao, bonus)
+    await ctx.send(mensagem)
+
+
+# --- Menu principal ------------------------------------------------------
+class MenuDados(discord.ui.View):
+    """Botões de rolagem: um por tipo de dado comum de RPG."""
+
+    def __init__(self):
+        super().__init__(timeout=180)
+        for lados in (4, 6, 8, 10, 12, 20, 100):
+            botao = discord.ui.Button(label=f"1d{lados}", style=discord.ButtonStyle.primary)
+            botao.callback = self._criar_callback(lados)
+            self.add_item(botao)
+
+    def _criar_callback(self, lados):
+        async def callback(interaction: discord.Interaction):
+            _ok, mensagem = rolar(f"1d{lados}")
+            await interaction.response.send_message(mensagem)
+        return callback
+
+
+class ModalAtualizar(discord.ui.Modal, title="Atualizar atributo"):
+    """Formulário do mestre: atributo, ID do jogador e novo valor."""
+
+    atributo = discord.ui.TextInput(label="Atributo (forca, defesa, agilidade, vida, mana)")
+    jogador_id = discord.ui.TextInput(label="ID do jogador")
+    valor = discord.ui.TextInput(label="Novo valor")
+
+    async def on_submit(self, interaction: discord.Interaction):
+        try:
+            mensagem = atualizar_status(loja, int(self.jogador_id.value),
+                                        self.atributo.value.strip().lower(), int(self.valor.value))
+        except ValueError:
+            mensagem = "ID do jogador e valor precisam ser números."
+        await interaction.response.send_message(mensagem, ephemeral=True)
+
+
+class MenuPrincipal(discord.ui.View):
+    """Menu inicial do Store Dice Bot."""
+
+    def __init__(self):
+        super().__init__(timeout=180)
+
+    @discord.ui.button(label="Loja", style=discord.ButtonStyle.success)
+    async def botao_loja(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message(
+            embed=embed_loja(interaction.user.id), view=MenuLoja(), ephemeral=True)
+
+    @discord.ui.button(label="Rolamento de Dados", style=discord.ButtonStyle.primary)
+    async def botao_dados(self, interaction: discord.Interaction, button: discord.ui.Button):
+        embed = discord.Embed(title="Rolamento de Dados",
+                              description="Escolha o dado. Para somar atributo, use /rolar 1d20 forca.")
+        await interaction.response.send_message(embed=embed, view=MenuDados(), ephemeral=True)
+
+    @discord.ui.button(label="Perfil", style=discord.ButtonStyle.secondary)
+    async def botao_perfil(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message(embed=embed_perfil(interaction.user), ephemeral=True)
+
+    @discord.ui.button(label="Atualizar atributo", style=discord.ButtonStyle.danger)
+    async def botao_atualizar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(
+                "Só o mestre (administrador do servidor) pode atualizar atributos.", ephemeral=True)
+            return
+        await interaction.response.send_modal(ModalAtualizar())
+
+
+def embed_menu():
+    embed = discord.Embed(
+        title="Store Dice Bot",
+        description="Loja, dados e ficha de jogador em um só lugar. Escolha uma opção abaixo.")
+    embed.add_field(name="Loja", value="Comprar itens com botões", inline=True)
+    embed.add_field(name="Rolamento de Dados", value="1d4 até 1d100", inline=True)
+    embed.add_field(name="Perfil", value="Sua ficha de status", inline=True)
+    embed.add_field(name="Atualizar atributo", value="Somente o mestre", inline=True)
+    return embed
+
+
+@bot.tree.command(name="menu", description="Abre o menu principal do Store Dice Bot")
+async def menu_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(embed=embed_menu(), view=MenuPrincipal())
+
+
+@bot.command(name="menu")
+async def menu_prefixo(ctx):
+    await ctx.send(embed=embed_menu(), view=MenuPrincipal())
 
 
 if __name__ == "__main__":

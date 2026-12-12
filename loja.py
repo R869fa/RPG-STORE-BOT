@@ -231,3 +231,33 @@ def usar_pocao(loja, jogador_id, item_id):
     loja.conexao.commit()
     nome = CATALOGO[item_id][0]
     return f"Você usou {nome} e restaurou {restaura} de {atributo}."
+
+
+# --- Rolagem de dados ----------------------------------------------------
+import random
+import re
+
+
+def rolar(expressao, bonus=0, rng=None):
+    """Rola dados no formato NdM, NdM+X ou NdM-X (ex.: 1d20, 2d6+3).
+
+    Retorna (sucesso, mensagem). O bônus do atributo entra por cima.
+    """
+    rng = rng or random
+    match = re.fullmatch(r"(\d+)d(\d+)([+-]\d+)?", expressao.strip().lower())
+    if not match:
+        return False, "Formato inválido. Use algo como 1d20, 2d6+3 ou 1d8-1."
+    quantidade, lados = int(match.group(1)), int(match.group(2))
+    modificador = int(match.group(3) or 0)
+    if not (1 <= quantidade <= 100 and 2 <= lados <= 1000):
+        return False, "Quantidade de dados ou lados fora do limite."
+    resultados = [rng.randint(1, lados) for _ in range(quantidade)]
+    total = sum(resultados) + modificador + bonus
+    detalhes = " + ".join(str(r) for r in resultados)
+    if modificador:
+        detalhes += f" {'+' if modificador > 0 else '-'} {abs(modificador)}"
+    if bonus:
+        detalhes += f" + {bonus} (atributo)"
+    critico = " CRÍTICO!" if quantidade == 1 and lados == 20 and resultados[0] == 20 else ""
+    falha = " FALHA CRÍTICA!" if quantidade == 1 and lados == 20 and resultados[0] == 1 else ""
+    return True, f"{expressao}: [{detalhes}] = **{total}**{critico}{falha}"
