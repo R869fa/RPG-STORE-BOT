@@ -1,20 +1,49 @@
 # Discord RPG Store Bot
 
-Discord bot developed in Python with the proposal of simulating an Store for RPG Playing with friends.
+A Discord bot that simulates an RPG item shop for playing with friends:
+browse the catalog, buy and sell items, and keep a persistent balance
+and inventory per player.
 
-## Planned Features
-- Store system (Buy/sell Items)
-- Inventory by User
-- Chat commands
-- Data saving
+This project was started as a learning exercise, paused, and later
+resumed and finished — the shop logic now lives in its own module with
+SQLite persistence and automated tests.
 
-## Project Status (Experimental Phases)
-The bot was developed in local  host
+## Commands
 
-## Technology used
+| Command | Description |
+| --- | --- |
+| `!loja` | Show the item catalog |
+| `!comprar ID` | Buy an item by its catalog number |
+| `!vender ID` | Sell an item from your inventory (half price) |
+| `!inventario` | Show your items |
+| `!saldo` | Show your coin balance |
+| `!ping` | Check if the bot is alive |
+
+New players start with 200 coins.
+
+## Architecture
+
+- `bot.py` — Discord commands only (discord.py).
+- `loja.py` — shop logic and SQLite persistence (`jogadores` and
+  `inventario` tables), independent from Discord.
+- `test_loja.py` — unit tests for the shop logic, using an in-memory
+  database.
+
+## Running
+
+```bash
+pip install -r requirements.txt
+DISCORD_TOKEN=your-token python bot.py
+```
+
+## Tests
+
+```bash
+python -m unittest test_loja
+```
+
+## Technology
+
 - Python
-- Discord.py
-- Heroku
-  
-## 12/15 Some Changes and fixes
-Bot operational. Planned support for item images and descriptions soon.
+- discord.py
+- SQLite
