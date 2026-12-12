@@ -185,14 +185,14 @@ async def usar_prefixo(ctx, item_id: int):
 async def rolar_slash(interaction: discord.Interaction, expressao: str,
                       atributo: app_commands.Choice[str] = None):
     bonus = perfil(loja, interaction.user.id)[atributo.value][2] if atributo else 0
-    _ok, mensagem = rolar(expressao, bonus)
+    _ok, mensagem = rolar(expressao, bonus, nome_bonus=atributo.value if atributo else 'atributo')
     await interaction.response.send_message(mensagem)
 
 
 @bot.command(name="rolar")
 async def rolar_prefixo(ctx, expressao: str, atributo: str = None):
     bonus = perfil(loja, ctx.author.id)[atributo][2] if atributo in ATRIBUTOS else 0
-    _ok, mensagem = rolar(expressao, bonus)
+    _ok, mensagem = rolar(expressao, bonus, nome_bonus=atributo or 'atributo')
     await ctx.send(mensagem)
 
 

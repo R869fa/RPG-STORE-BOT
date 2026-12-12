@@ -238,7 +238,7 @@ import random
 import re
 
 
-def rolar(expressao, bonus=0, rng=None):
+def rolar(expressao, bonus=0, rng=None, nome_bonus='atributo'):
     """Rola dados no formato NdM, NdM+X ou NdM-X (ex.: 1d20, 2d6+3).
 
     Retorna (sucesso, mensagem). O bônus do atributo entra por cima.
@@ -257,7 +257,7 @@ def rolar(expressao, bonus=0, rng=None):
     if modificador:
         detalhes += f" {'+' if modificador > 0 else '-'} {abs(modificador)}"
     if bonus:
-        detalhes += f" + {bonus} (atributo)"
+        detalhes += f" + {bonus} ({nome_bonus})"
     critico = " CRÍTICO!" if quantidade == 1 and lados == 20 and resultados[0] == 20 else ""
     falha = " FALHA CRÍTICA!" if quantidade == 1 and lados == 20 and resultados[0] == 1 else ""
     return True, f"{expressao}: [{detalhes}] = **{total}**{critico}{falha}"
