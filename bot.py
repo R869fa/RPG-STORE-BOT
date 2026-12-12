@@ -14,7 +14,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from loja import ATRIBUTOS, CATALOGO, Loja, atualizar_status, perfil, rolar, usar_pocao
+from loja import ATRIBUTOS, CATALOGO, Loja, atualizar_status, perfil, rolar, usar_pocao, zerar_dinheiro
 
 intents = discord.Intents.default()
 intents.members = True
@@ -251,6 +251,11 @@ class MenuPrincipal(discord.ui.View):
     async def botao_perfil(self, interaction: discord.Interaction, button: discord.ui.Button):
         await interaction.response.send_message(embed=embed_perfil(interaction.user), ephemeral=True)
 
+    @discord.ui.button(label="Zerar saldo", style=discord.ButtonStyle.secondary)
+    async def botao_zerar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message(
+            "Tem certeza? Seu saldo vai para 0 moedas.", view=ConfirmarZerar(), ephemeral=True)
+
     @discord.ui.button(label="Atualizar atributo", style=discord.ButtonStyle.danger)
     async def botao_atualizar(self, interaction: discord.Interaction, button: discord.ui.Button):
         if not interaction.user.guild_permissions.administrator:
@@ -279,6 +284,33 @@ async def menu_slash(interaction: discord.Interaction):
 @bot.command(name="menu")
 async def menu_prefixo(ctx):
     await ctx.send(embed=embed_menu(), view=MenuPrincipal())
+
+
+class ConfirmarZerar(discord.ui.View):
+    """Confirmação antes de zerar o saldo, para não apagar sem querer."""
+
+    def __init__(self):
+        super().__init__(timeout=60)
+
+    @discord.ui.button(label="Confirmar: zerar meu saldo", style=discord.ButtonStyle.danger)
+    async def confirmar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message(
+            zerar_dinheiro(loja, interaction.user.id), ephemeral=True)
+
+    @discord.ui.button(label="Cancelar", style=discord.ButtonStyle.secondary)
+    async def cancelar(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await interaction.response.send_message("Cancelado, saldo mantido.", ephemeral=True)
+
+
+@bot.tree.command(name="zerar", description="Zera seu saldo para começar uma sessão do zero")
+async def zerar_slash(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        "Tem certeza? Seu saldo vai para 0 moedas.", view=ConfirmarZerar(), ephemeral=True)
+
+
+@bot.command(name="zerar")
+async def zerar_prefixo(ctx):
+    await ctx.send("Tem certeza? Seu saldo vai para 0 moedas.", view=ConfirmarZerar())
 
 
 if __name__ == "__main__":

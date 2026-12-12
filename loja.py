@@ -261,3 +261,11 @@ def rolar(expressao, bonus=0, rng=None):
     critico = " CRÍTICO!" if quantidade == 1 and lados == 20 and resultados[0] == 20 else ""
     falha = " FALHA CRÍTICA!" if quantidade == 1 and lados == 20 and resultados[0] == 1 else ""
     return True, f"{expressao}: [{detalhes}] = **{total}**{critico}{falha}"
+
+
+def zerar_dinheiro(loja, jogador_id):
+    """Zera o saldo do jogador para começar uma sessão do zero."""
+    loja.garantir_jogador(jogador_id)
+    loja.conexao.execute("UPDATE jogadores SET saldo = 0 WHERE id = ?", (jogador_id,))
+    loja.conexao.commit()
+    return "Saldo zerado. Boa sessão!"
