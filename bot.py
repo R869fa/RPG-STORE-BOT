@@ -40,7 +40,7 @@ async def ping(ctx):
 @bot.command(name="loja")
 async def mostrar_loja(ctx):
     linhas = ["**Bem-vindo à loja!** Itens disponíveis:"]
-    for item_id, (nome, preco, preco_venda) in CATALOGO.items():
+    for item_id, (nome, preco, preco_venda, _imagem) in CATALOGO.items():
         linhas.append(f"{item_id}. {nome} — {preco} moedas (venda: {preco_venda})")
     linhas.append("Use !comprar ID, !vender ID, !inventario e !saldo.")
     await ctx.send("\n".join(linhas))
@@ -48,8 +48,13 @@ async def mostrar_loja(ctx):
 
 @bot.command()
 async def comprar(ctx, item_id: int):
-    _, mensagem = loja.comprar(ctx.author.id, item_id)
-    await ctx.send(mensagem)
+    sucesso, mensagem = loja.comprar(ctx.author.id, item_id)
+    if sucesso and item_id in CATALOGO:
+        # Manda a imagem do item junto com a confirmação da compra.
+        imagem = CATALOGO[item_id][3]
+        await ctx.send(mensagem, file=discord.File(imagem))
+    else:
+        await ctx.send(mensagem)
 
 
 @bot.command()

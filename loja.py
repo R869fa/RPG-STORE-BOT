@@ -12,15 +12,15 @@ import sqlite3
 # Pode ser ajustado para testes com a variável de ambiente SALDO_INICIAL.
 SALDO_INICIAL = int(os.getenv("SALDO_INICIAL", "200"))
 
-# Catálogo da loja: id -> (nome, preço de compra, preço de venda).
+# Catálogo da loja: id -> (nome, preço de compra, preço de venda, imagem).
 # A loja compra de volta por metade do preço, como em RPG clássico.
 CATALOGO = {
-    1: ("Espada", 100, 50),
-    2: ("Poção de Cura", 50, 25),
-    3: ("Escudo de Madeira", 80, 40),
-    4: ("Arco Curto", 120, 60),
-    5: ("Poção de Mana", 50, 25),
-    6: ("Armadura de Couro", 150, 75),
+    1: ("Espada", 100, 50, "images/espada.png"),
+    2: ("Poção de Cura", 50, 25, "images/pocao.png"),
+    3: ("Escudo de Madeira", 80, 40, "images/escudo.png"),
+    4: ("Arco Curto", 120, 60, "images/arco.png"),
+    5: ("Poção de Mana", 50, 25, "images/pocao-mana.png"),
+    6: ("Armadura de Couro", 150, 75, "images/armadura.png"),
 }
 
 
@@ -84,7 +84,7 @@ class Loja:
         """Tenta comprar um item. Retorna (sucesso, mensagem)."""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
-        nome, preco, _ = CATALOGO[item_id]
+        nome, preco, _, _imagem = CATALOGO[item_id]
         saldo_atual = self.saldo(jogador_id)
         if saldo_atual < preco:
             return False, (
@@ -110,7 +110,7 @@ class Loja:
         """Tenta vender um item do inventário. Retorna (sucesso, mensagem)."""
         if item_id not in CATALOGO:
             return False, "Item inválido! Veja o catálogo com !loja"
-        nome, _, preco_venda = CATALOGO[item_id]
+        nome, _, preco_venda, _imagem = CATALOGO[item_id]
         if self.inventario(jogador_id).get(item_id, 0) < 1:
             return False, f"Você não tem {nome} no inventário."
         cursor = self.conexao.cursor()
