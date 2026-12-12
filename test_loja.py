@@ -48,5 +48,20 @@ class TestLoja(unittest.TestCase):
         self.assertFalse(sucesso)
 
 
+class TestStatus(unittest.TestCase):
+    def test_status_update_e_bonus(self):
+        from loja import atualizar_status, perfil, usar_pocao
+        loja = Loja(":memory:")
+        loja.comprar(1, 1)  # espada: +5 força
+        assert perfil(loja, 1)["forca"] == (5, 5, 10)
+        atualizar_status(loja, 1, "forca", 15)  # buff do mestre
+        assert perfil(loja, 1)["forca"] == (15, 5, 20)
+        loja.comprar(1, 2)
+        assert "restaurou 10 de vida" in usar_pocao(loja, 1, 2)
+        assert loja.inventario(1).get(2, 0) == 0
+        assert perfil(loja, 1)["vida"][0] == 30
+
+
 if __name__ == "__main__":
     unittest.main()
+

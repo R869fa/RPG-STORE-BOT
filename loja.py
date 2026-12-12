@@ -125,3 +125,109 @@ class Loja:
         )
         self.conexao.commit()
         return True, f"Você vendeu {nome} por {preco_venda} moedas!"
+
+# --- Status do jogador ---------------------------------------------------
+# Atributos base que o mestre pode atualizar com /update.
+# Os itens do inventário somam bônus por cima do valor base.
+ATRIBUTOS = ("forca", "defesa", "agilidade", "vida", "mana")
+STATUS_PADRAO = {"forca": 5, "defesa": 5, "agilidade": 5, "vida": 20, "mana": 10}
+
+# Bônus de status por item possuído (poções não dão bônus, são consumíveis).
+BONUS_ITENS = {
+    1: {"forca": 5},        # Espada
+    3: {"defesa": 4},       # Escudo de Madeira
+    4: {"agilidade": 4, "forca": 2},  # Arco Curto
+    6: {"defesa": 6},       # Armadura de Couro
+}
+
+# Efeito ao usar poção: restaura o atributo indicado.
+EFEITO_POCOES = {
+    2: ("vida", 10),  # Poção de Cura
+    5: ("mana", 10),  # Poção de Mana
+}
+
+
+def _criar_tabela_status(loja):
+    loja.conexao.execute(
+        """
+        CREATE TABLE IF NOT EXISTS status (
+            jogador_id INTEGER NOT NULL,
+            atributo TEXT NOT NULL,
+            valor INTEGER NOT NULL,
+            PRIMARY KEY (jogador_id, atributo)
+        )
+        """
+    )
+    loja.conexao.commit()
+
+
+def garantir_status(loja, jogador_id):
+    """Cria os atributos padrão do jogador se ainda não existirem."""
+    _criar_tabela_status(loja)
+    loja.garantir_jogador(jogador_id)
+    for atributo, valor in STATUS_PADRAO.items():
+        loja.conexao.execute(
+            "INSERT OR IGNORE INTO status (jogador_id, atributo, valor) VALUES (?, ?, ?)",
+            (jogador_id, atributo, valor),
+        )
+    loja.conexao.commit()
+
+
+def atualizar_status(loja, jogador_id, atributo, valor):
+    """Define o valor base de um atributo (buff, debuff ou nerf do mestre)."""
+    if atributo not in ATRIBUTOS:
+        return f"Atributo inválido. Use: {', '.join(ATRIBUTOS)}."
+    garantir_status(loja, jogador_id)
+    loja.conexao.execute(
+        "UPDATE status SET valor = ? WHERE jogador_id = ? AND atributo = ?",
+        (valor, jogador_id, atributo),
+    )
+    loja.conexao.commit()
+    return f"{atributo.capitalize()} atualizado para {valor}."
+
+
+def perfil(loja, jogador_id):
+    """Retorna {atributo: (base, bonus_itens, total)} do jogador."""
+    garantir_status(loja, jogador_id)
+    base = dict(
+        loja.conexao.execute(
+            "SELECT atributo, valor FROM status WHERE jogador_id = ?", (jogador_id,)
+        ).fetchall()
+    )
+    bonus = {atributo: 0 for atributo in ATRIBUTOS}
+    for item_id in loja.inventario(jogador_id):
+        for atributo, valor in BONUS_ITENS.get(item_id, {}).items():
+            bonus[atributo] += valor  # bônus conta uma vez, não por cópia
+    return {
+        atributo: (base.get(atributo, STATUS_PADRAO[atributo]), bonus[atributo],
+                   base.get(atributo, STATUS_PADRAO[atributo]) + bonus[atributo])
+        for atributo in ATRIBUTOS
+    }
+
+
+def usar_pocao(loja, jogador_id, item_id):
+    """Consome uma poção do inventário e restaura vida ou mana."""
+    if item_id not in EFEITO_POCOES:
+        return "Esse item não é uma poção usável."
+    garantir_status(loja, jogador_id)
+    linha = loja.conexao.execute(
+        "SELECT quantidade FROM inventario WHERE jogador_id = ? AND item_id = ?",
+        (jogador_id, item_id),
+    ).fetchone()
+    if not linha or linha[0] < 1:
+        return "Você não tem essa poção no inventário."
+    atributo, restaura = EFEITO_POCOES[item_id]
+    loja.conexao.execute(
+        "UPDATE inventario SET quantidade = quantidade - 1 WHERE jogador_id = ? AND item_id = ?",
+        (jogador_id, item_id),
+    )
+    loja.conexao.execute(
+        "DELETE FROM inventario WHERE jogador_id = ? AND quantidade <= 0", (jogador_id,)
+    )
+    loja.conexao.execute(
+        "UPDATE status SET valor = valor + ? WHERE jogador_id = ? AND atributo = ?",
+        (restaura, jogador_id, atributo),
+    )
+    loja.conexao.commit()
+    nome = CATALOGO[item_id][0]
+    return f"Você usou {nome} e restaurou {restaura} de {atributo}."
